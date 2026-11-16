@@ -27,6 +27,7 @@ setup(
             'leader_node = robot_conga.leader_node:main',
             'follower_node = robot_conga.follower_node:main',
             'logger_node = robot_conga.logger_node:main',
+            'fake_leader = robot_conga.fake_leader_node:main',
         ],
     },
 )
