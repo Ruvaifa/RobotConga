@@ -1,12 +1,14 @@
 """Robot Conga in Ignition Gazebo (Fortress) with TurtleBot 4 on ROS 2 Humble.
 
-Starts the turtlebot4_ignition_bringup world, spawns tb4_0 .. tb4_{N-1} at their start poses,
+Starts the turtlebot4_ignition_bringup world, spawns tb1 .. tb<N> at their start poses,
 and runs the same Conga nodes as conga_hardware_launch.py (with use_sim_time).
 
-  ros2 launch robot_conga conga_launch.py num_robots:=3 delta_s:=1.0
+  ros2 launch robot_conga conga_launch.py num_robots:=3 delta_s:=1.0 cmd_vel_type:=Twist
+
+(Humble / Ignition simulates Twist; the real robots run Jazzy with TwistStamped.)
 
 Drive the leader:  ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args \\
-                       -r cmd_vel:=/tb4_0/cmd_vel
+                       -r cmd_vel:=/tb1/cmd_vel
 """
 
 from launch import LaunchDescription
@@ -15,7 +17,7 @@ from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.substitutions import FindPackageShare
 
-from robot_conga.launch_common import LAUNCH_ARGS, conga_nodes, start_poses
+from robot_conga.launch_common import LAUNCH_ARGS, conga_nodes, robot_names, start_poses
 
 IGN_LAUNCH = FindPackageShare("turtlebot4_ignition_bringup")
 
@@ -26,10 +28,10 @@ def spawn_robots(context):
     return [
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(PathJoinSubstitution([IGN_LAUNCH, "launch", "turtlebot4_spawn.launch.py"])),
-            launch_arguments={"namespace": f"tb4_{i}", "x": str(x), "y": str(y), "z": "0.0",
+            launch_arguments={"namespace": ns, "x": str(x), "y": str(y), "z": "0.0",
                               "yaw": str(yaw), "model": arg("model")}.items(),
         )
-        for i, (x, y, yaw) in enumerate(start_poses(arg("start_poses"), n, d))
+        for ns, (x, y, yaw) in zip(robot_names(context), start_poses(arg("start_poses"), n, d))
     ]
 
 

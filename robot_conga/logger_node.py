@@ -1,7 +1,8 @@
 """ROS 2 data logger for Robot Conga runs: one CSV row per tick with every robot's world pose,
 reference pose, s_i, commanded twist and the adjacent inter-robot distances.
 
-Reads /<prefix><i>/conga/pose, /<prefix><i>/conga/reference (z = s_i) and /<prefix><i>/cmd_vel.
+Robots are /<prefix><first_index + i> (tb1 = leader, tb2, ...). Reads <robot>/conga/pose,
+<robot>/conga/reference (z = s_i) and <robot>/cmd_vel.
 Analyse the CSV with:  python scripts/analyze_log.py conga_log.csv --spacing 1.0
 """
 
@@ -30,12 +31,14 @@ class LoggerNode(Node):
             raise RuntimeError("ROS 2 is required to run LoggerNode.")
         super().__init__("conga_logger")
         self.declare_parameter("num_robots", 3)
-        self.declare_parameter("namespace_prefix", "tb4_")
-        self.declare_parameter("cmd_vel_type", "Twist")
+        self.declare_parameter("namespace_prefix", "tb")
+        self.declare_parameter("first_index", 1)
+        self.declare_parameter("cmd_vel_type", "TwistStamped")
         self.declare_parameter("rate", 20.0)
         self.declare_parameter("output", "")  # default: conga_log_<unix time>.csv in cwd
         n = int(self.get_parameter("num_robots").value)
         prefix = self.get_parameter("namespace_prefix").value
+        first = int(self.get_parameter("first_index").value)
         out = self.get_parameter("output").value or f"conga_log_{int(time.time())}.csv"
 
         self.n = n
@@ -45,7 +48,7 @@ class LoggerNode(Node):
         self.cmd = [Twist(0.0, 0.0)] * n
         msg_type = cmd_vel_type(self.get_parameter("cmd_vel_type").value)
         for i in range(n):
-            ns = f"/{prefix}{i}"
+            ns = f"/{prefix}{first + i}"
             self.create_subscription(PoseStamped, f"{ns}/conga/pose", lambda m, i=i: self._set_pose(i, m), 10)
             self.create_subscription(PoseStamped, f"{ns}/conga/reference", lambda m, i=i: self._set_ref(i, m), 10)
             self.create_subscription(msg_type, f"{ns}/cmd_vel", lambda m, i=i: self._set_cmd(i, m), 10)
