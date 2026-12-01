@@ -50,3 +50,4 @@ conga_runs/
 rosbag2_*/
 *.db3
 *.mcap
+bags/
